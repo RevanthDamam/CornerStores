@@ -115,20 +115,33 @@ export default function Explore() {
                 <div className="grid min-h-80 place-items-center"><div className="h-7 w-7 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>
               ) : filtered.length ? (
                 <div className="space-y-10">
-                  {localShops.length > 0 && (
+                  {cityFilter === "All" && detectedCity ? (
                     <div>
-                      {cityFilter === "All" && detectedCity && (
-                        <h2 className="mb-4 font-display text-2xl tracking-[-0.03em]">Shops in {detectedCity}</h2>
+                      <h2 className="mb-4 font-display text-2xl tracking-[-0.03em]">Shops in {detectedCity}</h2>
+                      {localShops.length > 0 ? (
+                        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                          {localShops.map((shop, index) => (
+                            <ShopCard key={shop.id} shop={shop} index={index} distance={getDistance(position[0], position[1], shop.lat, shop.lng)} />
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="border border-dashed border-border bg-muted/25 px-6 py-8 text-center">
+                          <p className="text-sm font-semibold text-foreground">
+                            No {category ? `${category} ` : ""}shops available in {detectedCity}.
+                          </p>
+                          <p className="mt-1 text-xs text-muted-foreground">Check other nearby cities below or clear your filters.</p>
+                        </div>
                       )}
-                      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                        {localShops.map((shop, index) => (
-                          <ShopCard key={shop.id} shop={shop} index={index} distance={getDistance(position[0], position[1], shop.lat, shop.lng)} />
-                        ))}
-                      </div>
+                    </div>
+                  ) : localShops.length > 0 && (
+                    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                      {localShops.map((shop, index) => (
+                        <ShopCard key={shop.id} shop={shop} index={index} distance={getDistance(position[0], position[1], shop.lat, shop.lng)} />
+                      ))}
                     </div>
                   )}
                   {otherShops.length > 0 && (
-                    <div className={localShops.length > 0 ? "border-t border-border pt-8" : ""}>
+                    <div className={(localShops.length > 0 || (cityFilter === "All" && detectedCity)) ? "border-t border-border pt-8" : ""}>
                       <h2 className="mb-4 font-display text-2xl tracking-[-0.03em]">Other nearby city shops</h2>
                       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                         {otherShops.map((shop, index) => (
