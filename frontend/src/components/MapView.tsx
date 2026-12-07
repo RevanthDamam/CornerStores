@@ -55,23 +55,23 @@ export function MapView({ center, shops, className = "", onRecenter }: { center:
     setRecenterKey((k) => k + 1);
   };
   return (
-    <div className={`relative z-0 isolate h-full overflow-hidden ${className}`}>
-      <button
-        type="button"
-        onClick={handleRecenter}
-        title="Re-center to your location"
-        aria-label="Re-center to your location"
-        className="absolute right-3 top-3 z-[1000] flex items-center gap-1.5 border border-border bg-card px-3 py-2 text-xs font-bold text-foreground shadow-md transition hover:bg-primary hover:text-primary-foreground"
-      >
-        <LocateFixed className="h-4 w-4 text-primary" />
-        <span>Re-center</span>
-      </button>
+    <div className={`relative h-full overflow-hidden ${className}`}>
       <MapContainer center={center} zoom={13} scrollWheelZoom style={{ height: "100%", width: "100%", minHeight: "420px" }}>
         <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
         <RecenterMap center={center} recenterKey={recenterKey} />
         <Marker position={center} icon={userIcon}><Popup>Your current location</Popup></Marker>
         {shops.map((shop) => <CategoryMarker key={shop.id} shop={shop} />)}
       </MapContainer>
+      <button
+        type="button"
+        onClick={handleRecenter}
+        title="Re-center to your location"
+        aria-label="Re-center to your location"
+        className="absolute right-3 top-3 z-[2000] flex items-center gap-1.5 border border-border bg-card px-3 py-2 text-xs font-bold text-foreground shadow-md transition hover:bg-primary hover:text-primary-foreground"
+      >
+        <LocateFixed className="h-4 w-4 text-primary" />
+        <span>Re-center</span>
+      </button>
     </div>
   );
 }
