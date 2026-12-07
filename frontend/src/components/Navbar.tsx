@@ -24,7 +24,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/70 bg-background/90 backdrop-blur-xl">
+    <header className="sticky top-0 z-[3000] border-b border-border/70 bg-background/90 backdrop-blur-xl">
       <nav className="mx-auto flex h-[70px] max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-10">
         <Link to="/" className="flex items-center gap-3 text-foreground" aria-label="CornerStores home">
           <BrandMark className="h-9 w-9 rounded-xl" />
