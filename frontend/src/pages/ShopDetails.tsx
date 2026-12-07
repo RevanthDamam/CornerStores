@@ -1,7 +1,8 @@
 /** Cartographic Editorial: a shop dossier that presents live business and offering data without invented social proof. */
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowUpRight, Compass, Map, MapPin, Phone, Store, Tag } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useShopItems, useShops, shopToMap } from "@/hooks/useShops";
 import { DEFAULT_CENTER, type Shop } from "@/data/catalog";
 
@@ -13,6 +14,7 @@ export default function ShopDetails() {
   const shopRecord = shops.find((shop) => shop.id === id);
   const shop = useMemo<Shop | null>(() => shopRecord ? shopToMap(shopRecord, DEFAULT_CENTER[0], DEFAULT_CENTER[1]) : null, [shopRecord]);
   const { items, loading: itemsLoading } = useShopItems(id || null);
+  const [selectedItem, setSelectedItem] = useState<(typeof items)[number] | null>(null);
 
   if (loading) return <main className="grid min-h-[calc(100vh-70px)] place-items-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" /></main>;
   if (!shop) return <main className="grid min-h-[calc(100vh-70px)] place-items-center px-5 text-center"><div><p className="atlas-label text-primary">Entry unavailable</p><h1 className="mt-2 font-display text-4xl">This place is not in the register.</h1><Link to="/explore" className="mt-5 inline-flex items-center gap-2 border border-foreground px-4 py-2 text-sm font-bold hover:bg-foreground hover:text-background"><ArrowLeft className="h-4 w-4" />Return to discovery</Link></div></main>;
@@ -62,7 +64,17 @@ export default function ShopDetails() {
           ) : items.length ? (
             <div className="mt-6 grid gap-px border border-border bg-border sm:grid-cols-2">
               {items.map((item, index) => (
-                <article key={item.id} className="bg-card p-5">
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSelectedItem(item)}
+                  className="bg-card p-5 text-left transition hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  {item.image && (
+                    <div className="mb-4 h-40 w-full overflow-hidden border border-border bg-muted">
+                      <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
+                    </div>
+                  )}
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <p className="atlas-label text-muted-foreground">Item {String(index + 1).padStart(2, "0")}</p>
@@ -80,7 +92,7 @@ export default function ShopDetails() {
                       <Tag className="h-3 w-3" />Popular selection
                     </span>
                   )}
-                </article>
+                </button>
               ))}
             </div>
           ) : (
@@ -122,6 +134,35 @@ export default function ShopDetails() {
           </div>
         </aside>
       </div>
+      <Dialog open={Boolean(selectedItem)} onOpenChange={(open) => !open && setSelectedItem(null)}>
+        <DialogContent className="sm:max-w-md">
+          {selectedItem && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="font-display text-2xl tracking-[-0.03em]">{selectedItem.name}</DialogTitle>
+              </DialogHeader>
+              {selectedItem.image && (
+                <div className="h-56 w-full overflow-hidden border border-border bg-muted">
+                  <img src={selectedItem.image} alt={selectedItem.name} className="h-full w-full object-cover" />
+                </div>
+              )}
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-lg font-semibold text-primary">
+                  ₹{Number(selectedItem.price || 0).toFixed(2)}
+                </span>
+                {selectedItem.is_popular && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-primary">
+                    <Tag className="h-3 w-3" />Popular selection
+                  </span>
+                )}
+              </div>
+              <p className="text-sm leading-6 text-muted-foreground">
+                {selectedItem.description || "Description pending from the business."}
+              </p>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }
