@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { Link } from "react-router-dom";
+import { LocateFixed } from "lucide-react";
 import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -41,6 +42,30 @@ function CategoryMarker({ shop }: { shop: Shop }) {
   return <Marker ref={markerRef} position={[shop.lat, shop.lng]} icon={icon}><Popup><div className="min-w-[180px] py-1"><div className="flex items-center gap-2"><Icon className="h-4 w-4" style={{ color }} /><strong>{shop.name}</strong></div><p className="mt-1 text-xs">{shop.category}{shop.isSample ? " · Sample listing" : ""}</p><Link to={`/shop/${shop.id}`} className="mt-2 inline-block text-xs font-bold text-teal-700 underline">Open listing →</Link></div></Popup></Marker>;
 }
 
-export function MapView({ center, shops, className = "" }: { center: [number, number]; shops: Shop[]; className?: string }) {
-  return <div className={`relative z-0 isolate overflow-hidden ${className}`}><MapContainer center={center} zoom={13} scrollWheelZoom style={{ height: "100%", width: "100%", minHeight: "420px" }}><TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" /><RecenterMap center={center} /><Marker position={center} icon={userIcon}><Popup>Your current reference point</Popup></Marker>{shops.map((shop) => <CategoryMarker key={shop.id} shop={shop} />)}</MapContainer></div>;
+function RecenterControl({ center, onRecenter }: { center: [number, number]; onRecenter?: () => void }) {
+  const map = useMap();
+  const handleRecenter = () => {
+    onRecenter?.();
+    map.flyTo(center, 13, { duration: 0.6 });
+  };
+  return (
+    <div className="leaflet-top leaflet-right" style={{ pointerEvents: "auto" }}>
+      <div className="leaflet-control m-3">
+        <button
+          type="button"
+          onClick={handleRecenter}
+          title="Re-center to your location"
+          aria-label="Re-center to your location"
+          className="flex items-center gap-1.5 border border-border bg-card px-3 py-2 text-xs font-bold text-foreground shadow-md transition hover:bg-primary hover:text-primary-foreground"
+        >
+          <LocateFixed className="h-4 w-4 text-primary" />
+          <span>Re-center</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function MapView({ center, shops, className = "", onRecenter }: { center: [number, number]; shops: Shop[]; className?: string; onRecenter?: () => void }) {
+  return <div className={`relative z-0 isolate overflow-hidden ${className}`}><MapContainer center={center} zoom={13} scrollWheelZoom style={{ height: "100%", width: "100%", minHeight: "420px" }}><TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" /><RecenterMap center={center} /><RecenterControl center={center} onRecenter={onRecenter} /><Marker position={center} icon={userIcon}><Popup>Your current location</Popup></Marker>{shops.map((shop) => <CategoryMarker key={shop.id} shop={shop} />)}</MapContainer></div>;
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { DEFAULT_CENTER } from "@/data/catalog";
 
 interface GeolocationState {
@@ -6,22 +6,24 @@ interface GeolocationState {
   loading: boolean;
   error: string | null;
   permissionDenied: boolean;
+  refresh: () => void;
 }
 
 export function useGeolocation(): GeolocationState {
-  const [state, setState] = useState<GeolocationState>({
+  const [state, setState] = useState<Omit<GeolocationState, "refresh">>({
     position: DEFAULT_CENTER,
     loading: true,
     error: null,
     permissionDenied: false,
   });
 
-  useEffect(() => {
+  const refresh = useCallback(() => {
     if (!navigator.geolocation) {
       setState(s => ({ ...s, loading: false, error: "Geolocation not supported" }));
       return;
     }
 
+    setState(s => ({ ...s, loading: true, error: null }));
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setState({
@@ -43,5 +45,9 @@ export function useGeolocation(): GeolocationState {
     );
   }, []);
 
-  return state;
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  return { ...state, refresh };
 }

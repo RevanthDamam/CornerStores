@@ -15,7 +15,7 @@ export default function Explore() {
   const [showFilters, setShowFilters] = useState(false);
   const { position, permissionDenied } = useGeolocation();
   const detectedCity = useMemo(() => detectCity(position[0], position[1]), [position]);
-  const activeCity = cityFilter !== "All" ? cityFilter : detectedCity;
+  const activeCity = cityFilter !== "All" ? cityFilter : null;
   const { shops: records, loading, error } = useShops();
   const shops = useMemo<Shop[]>(() => records.map((shop) => shopToMap(shop, position[0] || DEFAULT_CENTER[0], position[1] || DEFAULT_CENTER[1])), [records, position]);
   const filtered = useMemo(() => {
