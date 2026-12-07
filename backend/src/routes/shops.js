@@ -73,6 +73,14 @@ router.get("/:shopId/items", asyncHandler(async (req, res) => {
   res.json({ items: assertSupabase(await createSupabaseClient().from("shop_items").select("*").eq("shop_id", req.params.shopId).order("created_at", { ascending: false })) || [] });
 }));
 
+router.get("/:shopId/reviews", asyncHandler(async (req, res) => {
+  if (pool) {
+    const result = await pool.query("SELECT * FROM public.reviews WHERE shop_id = $1 ORDER BY created_at DESC", [req.params.shopId]);
+    return res.json({ reviews: result.rows });
+  }
+  res.json({ reviews: assertSupabase(await createSupabaseClient().from("reviews").select("*").eq("shop_id", req.params.shopId).order("created_at", { ascending: false })) || [] });
+}));
+
 router.post("/", requireAuth, asyncHandler(async (req, res) => {
   const payload = shopCreateSchema.parse(req.body);
   const shop = assertSupabase(await req.supabase.from("shops").insert({ ...payload, owner_id: req.auth.userId, description: payload.description || null, image: payload.image || null, latitude: payload.latitude ?? null, longitude: payload.longitude ?? null, is_open: true, price_level: "₹", rating: 0 }).select().single());

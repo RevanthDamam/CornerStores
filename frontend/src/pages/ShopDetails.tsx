@@ -1,9 +1,9 @@
 /** Cartographic Editorial: a shop dossier that presents live business and offering data without invented social proof. */
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowUpRight, Compass, Map, MapPin, Phone, Store, Tag } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Compass, Map, MapPin, Phone, Star, Store, Tag } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useShopItems, useShops, shopToMap } from "@/hooks/useShops";
+import { useShopItems, useShopReviews, useShops, shopToMap } from "@/hooks/useShops";
 import { DEFAULT_CENTER, type Shop } from "@/data/catalog";
 
 const fallbackImage = "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1800&q=85";
@@ -14,7 +14,12 @@ export default function ShopDetails() {
   const shopRecord = shops.find((shop) => shop.id === id);
   const shop = useMemo<Shop | null>(() => shopRecord ? shopToMap(shopRecord, DEFAULT_CENTER[0], DEFAULT_CENTER[1]) : null, [shopRecord]);
   const { items, loading: itemsLoading } = useShopItems(id || null);
+  const { reviews } = useShopReviews(id || null);
   const [selectedItem, setSelectedItem] = useState<(typeof items)[number] | null>(null);
+  const selectedItemReviews = useMemo(
+    () => (selectedItem ? reviews.filter((r) => r.item_id === selectedItem.id) : []),
+    [reviews, selectedItem],
+  );
 
   if (loading) return <main className="grid min-h-[calc(100vh-70px)] place-items-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" /></main>;
   if (!shop) return <main className="grid min-h-[calc(100vh-70px)] place-items-center px-5 text-center"><div><p className="atlas-label text-primary">Entry unavailable</p><h1 className="mt-2 font-display text-4xl">This place is not in the register.</h1><Link to="/explore" className="mt-5 inline-flex items-center gap-2 border border-foreground px-4 py-2 text-sm font-bold hover:bg-foreground hover:text-background"><ArrowLeft className="h-4 w-4" />Return to discovery</Link></div></main>;
@@ -70,11 +75,9 @@ export default function ShopDetails() {
                   onClick={() => setSelectedItem(item)}
                   className="bg-card p-5 text-left transition hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  {item.image && (
-                    <div className="mb-4 h-40 w-full overflow-hidden border border-border bg-muted">
-                      <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
-                    </div>
-                  )}
+                  <div className="mb-4 h-40 w-full overflow-hidden border border-border bg-muted">
+                    <img src={item.image || shop.image || fallbackImage} alt={item.name} className="h-full w-full object-cover" />
+                  </div>
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <p className="atlas-label text-muted-foreground">Item {String(index + 1).padStart(2, "0")}</p>
@@ -141,11 +144,9 @@ export default function ShopDetails() {
               <DialogHeader>
                 <DialogTitle className="font-display text-2xl tracking-[-0.03em]">{selectedItem.name}</DialogTitle>
               </DialogHeader>
-              {selectedItem.image && (
-                <div className="h-56 w-full overflow-hidden border border-border bg-muted">
-                  <img src={selectedItem.image} alt={selectedItem.name} className="h-full w-full object-cover" />
-                </div>
-              )}
+              <div className="h-56 w-full overflow-hidden border border-border bg-muted">
+                <img src={selectedItem.image || shop.image || fallbackImage} alt={selectedItem.name} className="h-full w-full object-cover" />
+              </div>
               <div className="flex items-center justify-between">
                 <span className="font-mono text-lg font-semibold text-primary">
                   ₹{Number(selectedItem.price || 0).toFixed(2)}
@@ -159,6 +160,26 @@ export default function ShopDetails() {
               <p className="text-sm leading-6 text-muted-foreground">
                 {selectedItem.description || "Description pending from the business."}
               </p>
+              <div className="border-t border-border pt-4">
+                <p className="atlas-label text-primary">Customer reviews ({selectedItemReviews.length})</p>
+                {selectedItemReviews.length > 0 ? (
+                  <div className="mt-3 max-h-48 space-y-3 overflow-y-auto pr-1">
+                    {selectedItemReviews.map((rev) => (
+                      <div key={rev.id} className="border border-border bg-muted/30 p-3">
+                        <div className="flex items-center justify-between text-xs">
+                          <strong className="text-foreground">{rev.author}</strong>
+                          <span className="inline-flex items-center gap-1 font-mono text-primary">
+                            <Star className="h-3 w-3 fill-current" />{rev.rating}/5
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{rev.comment}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-2 text-xs text-muted-foreground">No reviews for this item yet.</p>
+                )}
+              </div>
             </>
           )}
         </DialogContent>

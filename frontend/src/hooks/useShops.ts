@@ -1,10 +1,11 @@
 /** Cartographic Editorial: public discovery reads from the Node.js/PostgreSQL API. */
 import { useCallback, useEffect, useState } from "react";
 import { DEFAULT_CENTER, isSampleShopId, SAMPLE_SHOPS, type Shop } from "@/data/catalog";
-import { shopsApi, type ApiShop, type ApiShopItem } from "@/lib/api";
+import { shopsApi, type ApiReview, type ApiShop, type ApiShopItem } from "@/lib/api";
 
 export type ShopRecord = ApiShop;
 export type ShopItemRecord = ApiShopItem;
+export type ShopReviewRecord = ApiReview;
 
 function withSamples(liveShops: ApiShop[]) {
   const ids = new Set(liveShops.map((shop) => shop.id));
@@ -56,6 +57,28 @@ export function useShopItems(shopId: string | null) {
   }, [shopId]);
 
   return { items, loading };
+}
+
+export function useShopReviews(shopId: string | null) {
+  const [reviews, setReviews] = useState<ShopReviewRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!shopId || isSampleShopId(shopId)) {
+      setReviews([]);
+      setLoading(false);
+      return;
+    }
+    let active = true;
+    setLoading(true);
+    shopsApi.reviews(shopId)
+      .then((nextReviews) => active && setReviews(nextReviews))
+      .catch(() => active && setReviews([]))
+      .finally(() => active && setLoading(false));
+    return () => { active = false; };
+  }, [shopId]);
+
+  return { reviews, loading };
 }
 
 export function shopToMap(shop: ShopRecord, defaultLat = DEFAULT_CENTER[0], defaultLng = DEFAULT_CENTER[1]): Shop {

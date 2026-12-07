@@ -138,6 +138,16 @@ export const locationsApi = {
   },
 };
 
+export interface ApiReview {
+  id: string;
+  shop_id: string;
+  item_id: string;
+  author: string;
+  rating: number;
+  comment: string;
+  created_at?: string;
+}
+
 export const shopsApi = {
   async list(filters?: { category?: string; search?: string }) {
     const params = new URLSearchParams();
@@ -154,6 +164,10 @@ export const shopsApi = {
   async items(shopId: string) {
     const response = await apiRequest<{ items: ApiShopItem[] }>(`/shops/${shopId}/items`);
     return Array.isArray(response.items) ? response.items : [];
+  },
+  async reviews(shopId: string) {
+    const response = await apiRequest<{ reviews: ApiReview[] }>(`/shops/${shopId}/reviews`);
+    return Array.isArray(response.reviews) ? response.reviews : [];
   },
   async create(payload: Pick<ApiShop, "name" | "category" | "address" | "description" | "image" | "latitude" | "longitude">) {
     const response = await apiRequest<{ shop: ApiShop }>("/shops", { method: "POST", body: payload });
