@@ -55,7 +55,7 @@ export function MapView({ center, shops, className = "", onRecenter }: { center:
     setRecenterKey((k) => k + 1);
   };
   return (
-    <div className={`relative h-full overflow-hidden ${className}`}>
+    <div className={`relative z-0 isolate h-full overflow-hidden ${className}`}>
       <MapContainer center={center} zoom={13} scrollWheelZoom style={{ height: "100%", width: "100%", minHeight: "420px" }}>
         <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
         <RecenterMap center={center} recenterKey={recenterKey} />
