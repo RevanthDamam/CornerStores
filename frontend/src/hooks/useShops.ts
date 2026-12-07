@@ -1,7 +1,6 @@
 /** Cartographic Editorial: public discovery reads from the Node.js/PostgreSQL API. */
 import { useCallback, useEffect, useState } from "react";
 import { DEFAULT_CENTER, isSampleShopId, SAMPLE_SHOPS, type Shop } from "@/data/catalog";
-import { KURNOOL_DEMO_ITEMS } from "@/data/demoKurnool";
 import { shopsApi, type ApiShop, type ApiShopItem } from "@/lib/api";
 
 export type ShopRecord = ApiShop;
@@ -43,7 +42,7 @@ export function useShopItems(shopId: string | null) {
 
   useEffect(() => {
     if (!shopId || isSampleShopId(shopId)) {
-      setItems(shopId ? (KURNOOL_DEMO_ITEMS[shopId] || []) : []);
+      setItems([]);
       setLoading(false);
       return;
     }

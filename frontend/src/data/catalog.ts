@@ -2,7 +2,6 @@
 import type { LucideIcon } from "lucide-react";
 import { Armchair, BookOpen, Coffee, Croissant, Flower2, Hammer, HeartPulse, PawPrint, Pill, Shirt, ShoppingBasket, Smartphone, Store, UtensilsCrossed } from "lucide-react";
 import type { ApiShop } from "@/lib/api";
-import { KURNOOL_DEMO_SHOPS } from "@/data/demoKurnool";
 
 export const CITIES = {
   visakhapatnam: { name: "Visakhapatnam", center: [17.7126, 83.3182] as [number, number] },
@@ -85,21 +84,18 @@ const sampleLocations: Array<[number, number]> = [
   [40.7172, -74.0019], [40.7109, -74.0128], [40.7066, -74.0045], [40.7201, -74.0087], [40.7141, -74.0160], [40.7095, -74.0006], [40.7220, -73.9984], [40.7041, -74.0100], [40.7164, -74.0136], [40.7077, -74.0152], [40.7190, -74.0050], [40.7119, -73.9990], [40.7064, -74.0083],
 ];
 
-export const SAMPLE_SHOPS: ApiShop[] = [
-  ...KURNOOL_DEMO_SHOPS,
-  ...CATEGORY_CATALOG.map((category, index) => ({
-    id: `sample-${category.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
-    owner_id: "sample-data",
-    name: `${category.name} sample listing`,
-    category: category.name,
-    address: "Demonstration map point · Lower Manhattan, NY",
-    description: `Sample listing shown to demonstrate the ${category.name} category and map marker.`,
-    image: null,
-    rating: null,
-    price_level: null,
-    is_open: null,
-    phone: null,
-    latitude: sampleLocations[index][0],
-    longitude: sampleLocations[index][1],
-  })),
-];
+export const SAMPLE_SHOPS: ApiShop[] = CATEGORY_CATALOG.map((category, index) => ({
+  id: `sample-${category.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+  owner_id: "sample-data",
+  name: `${category.name} sample listing`,
+  category: category.name,
+  address: "Demonstration map point · Lower Manhattan, NY",
+  description: `Sample listing shown to demonstrate the ${category.name} category and map marker.`,
+  image: null,
+  rating: null,
+  price_level: null,
+  is_open: null,
+  phone: null,
+  latitude: sampleLocations[index][0],
+  longitude: sampleLocations[index][1],
+}));
