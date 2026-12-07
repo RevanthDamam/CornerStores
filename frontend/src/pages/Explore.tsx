@@ -29,6 +29,21 @@ export default function Explore() {
     }).sort((a, b) => getDistance(position[0], position[1], a.lat, a.lng) - getDistance(position[0], position[1], b.lat, b.lng));
   }, [category, position, search, shops, activeCity]);
 
+  const { localShops, otherShops } = useMemo(() => {
+    if (cityFilter !== "All" || !detectedCity) {
+      return { localShops: filtered, otherShops: [] as Shop[] };
+    }
+    const local: Shop[] = [];
+    const other: Shop[] = [];
+    for (const shop of filtered) {
+      if (detectCity(shop.lat, shop.lng) === detectedCity) {
+        local.push(shop);
+      } else {
+        other.push(shop);
+      }
+    }
+    return { localShops: local, otherShops: other };
+  }, [cityFilter, detectedCity, filtered]);
   const reset = () => { setCategory(null); setSearch(""); };
   const filters = (
     <div className="flex h-full flex-col">
@@ -96,7 +111,36 @@ export default function Explore() {
                 </div>
               )}
               {error && <div className="mb-5 flex gap-2 border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive"><AlertTriangle className="h-4 w-4 shrink-0" />{error}</div>}
-              {loading ? <div className="grid min-h-80 place-items-center"><div className="h-7 w-7 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div> : filtered.length ? <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{filtered.map((shop, index) => <ShopCard key={shop.id} shop={shop} index={index} distance={getDistance(position[0], position[1], shop.lat, shop.lng)} />)}</div> : <div className="grid min-h-80 place-items-center border border-dashed border-border bg-muted/25 text-center"><div><MapPin className="mx-auto h-7 w-7 text-primary" /><h2 className="mt-4 font-display text-3xl">No places match this bearing.</h2><p className="mt-2 text-sm text-muted-foreground">Try a broader search or return to the full register.</p><button onClick={reset} className="mt-5 border border-foreground px-4 py-2 text-xs font-extrabold text-foreground hover:bg-foreground hover:text-background">Reset filters</button></div></div>}
+              {loading ? (
+                <div className="grid min-h-80 place-items-center"><div className="h-7 w-7 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>
+              ) : filtered.length ? (
+                <div className="space-y-10">
+                  {localShops.length > 0 && (
+                    <div>
+                      {cityFilter === "All" && detectedCity && (
+                        <h2 className="mb-4 font-display text-2xl tracking-[-0.03em]">Shops in {detectedCity}</h2>
+                      )}
+                      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                        {localShops.map((shop, index) => (
+                          <ShopCard key={shop.id} shop={shop} index={index} distance={getDistance(position[0], position[1], shop.lat, shop.lng)} />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {otherShops.length > 0 && (
+                    <div className={localShops.length > 0 ? "border-t border-border pt-8" : ""}>
+                      <h2 className="mb-4 font-display text-2xl tracking-[-0.03em]">Other nearby city shops</h2>
+                      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                        {otherShops.map((shop, index) => (
+                          <ShopCard key={shop.id} shop={shop} index={index} distance={getDistance(position[0], position[1], shop.lat, shop.lng)} />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="grid min-h-80 place-items-center border border-dashed border-border bg-muted/25 text-center"><div><MapPin className="mx-auto h-7 w-7 text-primary" /><h2 className="mt-4 font-display text-3xl">No places match this bearing.</h2><p className="mt-2 text-sm text-muted-foreground">Try a broader search or return to the full register.</p><button onClick={reset} className="mt-5 border border-foreground px-4 py-2 text-xs font-extrabold text-foreground hover:bg-foreground hover:text-background">Reset filters</button></div></div>
+              )}
             </div>
           </section>
         </div>
