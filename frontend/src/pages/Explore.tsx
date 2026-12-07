@@ -23,7 +23,8 @@ export default function Explore() {
     return shops.filter((shop) => {
       const matchesCategory = !category || shop.category === category;
       const matchesSearch = !normalized || [shop.name, shop.category, shop.address, shop.description].filter(Boolean).join(" ").toLowerCase().includes(normalized);
-      const matchesCity = !activeCity || shop.address.toLowerCase().includes(activeCity.toLowerCase());
+      const shopCity = detectCity(shop.lat, shop.lng);
+      const matchesCity = !activeCity || (shopCity ? shopCity === activeCity : shop.address.toLowerCase().includes(activeCity.toLowerCase()));
       return matchesCategory && matchesSearch && matchesCity;
     }).sort((a, b) => getDistance(position[0], position[1], a.lat, a.lng) - getDistance(position[0], position[1], b.lat, b.lng));
   }, [category, position, search, shops, activeCity]);
