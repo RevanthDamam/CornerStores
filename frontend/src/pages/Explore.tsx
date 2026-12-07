@@ -3,9 +3,20 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AlertTriangle, ArrowUpRight, Compass, Map, MapPin, Search, SlidersHorizontal, X } from "lucide-react";
 import { ShopCard } from "@/components/ShopCard";
-import { CATEGORY_CATALOG, CITIES, DEFAULT_CENTER, detectCity, getDistance, type Category, type Shop } from "@/data/catalog";
+import { CATEGORY_CATALOG, DEFAULT_CENTER, getDistance, type Category, type Shop } from "@/data/catalog";
 import { shopToMap, useShops } from "@/hooks/useShops";
 import { useGeolocation } from "@/hooks/useGeolocation";
+
+const NEARBY_MILES = 20;
+
+function extractCityFromAddress(address: string): string | null {
+  const parts = address.split(",").map((p) => p.trim()).filter(Boolean);
+  if (parts.length >= 2) {
+    const candidate = parts[parts.length - 2];
+    if (candidate && !/^\d+$/.test(candidate)) return candidate;
+  }
+  return null;
+}
 
 export default function Explore() {
   const [searchParams] = useSearchParams();
@@ -14,36 +25,42 @@ export default function Explore() {
   const [cityFilter, setCityFilter] = useState<string>("All");
   const [showFilters, setShowFilters] = useState(false);
   const { position, permissionDenied } = useGeolocation();
-  const detectedCity = useMemo(() => detectCity(position[0], position[1]), [position]);
   const activeCity = cityFilter !== "All" ? cityFilter : null;
   const { shops: records, loading, error } = useShops();
   const shops = useMemo<Shop[]>(() => records.map((shop) => shopToMap(shop, position[0] || DEFAULT_CENTER[0], position[1] || DEFAULT_CENTER[1])), [records, position]);
+  const availableCities = useMemo(() => {
+    const set = new Set<string>();
+    for (const shop of shops) {
+      const city = extractCityFromAddress(shop.address);
+      if (city) set.add(city);
+    }
+    return Array.from(set).sort();
+  }, [shops]);
   const filtered = useMemo(() => {
     const normalized = search.trim().toLowerCase();
     return shops.filter((shop) => {
       const matchesCategory = !category || shop.category === category;
       const matchesSearch = !normalized || [shop.name, shop.category, shop.address, shop.description].filter(Boolean).join(" ").toLowerCase().includes(normalized);
-      const shopCity = detectCity(shop.lat, shop.lng);
-      const matchesCity = !activeCity || (shopCity ? shopCity === activeCity : shop.address.toLowerCase().includes(activeCity.toLowerCase()));
+      const matchesCity = !activeCity || shop.address.toLowerCase().includes(activeCity.toLowerCase());
       return matchesCategory && matchesSearch && matchesCity;
     }).sort((a, b) => getDistance(position[0], position[1], a.lat, a.lng) - getDistance(position[0], position[1], b.lat, b.lng));
   }, [category, position, search, shops, activeCity]);
 
   const { localShops, otherShops } = useMemo(() => {
-    if (cityFilter !== "All" || !detectedCity) {
+    if (cityFilter !== "All") {
       return { localShops: filtered, otherShops: [] as Shop[] };
     }
     const local: Shop[] = [];
     const other: Shop[] = [];
     for (const shop of filtered) {
-      if (detectCity(shop.lat, shop.lng) === detectedCity) {
+      if (getDistance(position[0], position[1], shop.lat, shop.lng) <= NEARBY_MILES) {
         local.push(shop);
       } else {
         other.push(shop);
       }
     }
     return { localShops: local, otherShops: other };
-  }, [cityFilter, detectedCity, filtered]);
+  }, [cityFilter, filtered, position]);
   const reset = () => { setCategory(null); setSearch(""); };
   const filters = (
     <div className="flex h-full flex-col">
@@ -58,11 +75,11 @@ export default function Explore() {
         </div>
       </div>
       <div className="mt-8">
-        <div className="flex items-center justify-between"><p className="atlas-label text-white/50">City (AP)</p>{cityFilter !== "All" && <button onClick={() => setCityFilter("All")} className="text-[11px] font-bold text-[#72d2c7]">All cities</button>}</div>
+        <div className="flex items-center justify-between"><p className="atlas-label text-white/50">City</p>{cityFilter !== "All" && <button onClick={() => setCityFilter("All")} className="text-[11px] font-bold text-[#72d2c7]">All cities</button>}</div>
         <select value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} className="mt-2 w-full border border-white/15 bg-[#102a31] px-3 py-2 text-xs font-bold text-white outline-none focus:border-[#72d2c7]">
-          <option value="All">All Andhra Pradesh ({shops.length})</option>
-          {Object.values(CITIES).map((c) => (
-            <option key={c.name} value={c.name}>{c.name}</option>
+          <option value="All">All cities ({shops.length})</option>
+          {availableCities.map((city) => (
+            <option key={city} value={city}>{city}</option>
           ))}
         </select>
       </div>
@@ -74,7 +91,7 @@ export default function Explore() {
         </div>
       </div>
       <div className="mt-auto border-t border-white/10 pt-5">
-        {permissionDenied ? <p className="flex gap-2 text-xs leading-5 text-[#ffd19a]"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />Location permission unavailable. Distances use regional center.</p> : <p className="flex gap-2 text-xs leading-5 text-white/55"><Compass className="mt-0.5 h-4 w-4 shrink-0 text-[#72d2c7]" />{detectedCity ? `Detected near ${detectedCity}.` : "Sorted by proximity."}</p>}
+        {permissionDenied ? <p className="flex gap-2 text-xs leading-5 text-[#ffd19a]"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />Location permission unavailable. Distances use regional center.</p> : <p className="flex gap-2 text-xs leading-5 text-white/55"><Compass className="mt-0.5 h-4 w-4 shrink-0 text-[#72d2c7]" />Sorted by proximity to your location.</p>}
         <Link to="/map" className="mt-5 flex items-center justify-between border border-white/15 px-3 py-3 text-xs font-bold text-white transition hover:bg-white hover:text-[#102a31]"><span className="flex items-center gap-2"><Map className="h-4 w-4" />Open full map</span><ArrowUpRight className="h-4 w-4" /></Link>
       </div>
     </div>
@@ -115,9 +132,9 @@ export default function Explore() {
                 <div className="grid min-h-80 place-items-center"><div className="h-7 w-7 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>
               ) : filtered.length ? (
                 <div className="space-y-10">
-                  {cityFilter === "All" && detectedCity ? (
+                  {cityFilter === "All" ? (
                     <div>
-                      <h2 className="mb-4 font-display text-2xl tracking-[-0.03em]">Shops in {detectedCity}</h2>
+                      <h2 className="mb-4 font-display text-2xl tracking-[-0.03em]">Shops near you</h2>
                       {localShops.length > 0 ? (
                         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                           {localShops.map((shop, index) => (
@@ -127,7 +144,7 @@ export default function Explore() {
                       ) : (
                         <div className="border border-dashed border-border bg-muted/25 px-6 py-8 text-center">
                           <p className="text-sm font-semibold text-foreground">
-                            No {category ? `${category} ` : ""}shops available in {detectedCity}.
+                            No {category ? `${category} ` : ""}shops available near your location.
                           </p>
                           <p className="mt-1 text-xs text-muted-foreground">Check other nearby cities below or clear your filters.</p>
                         </div>
@@ -141,7 +158,7 @@ export default function Explore() {
                     </div>
                   )}
                   {otherShops.length > 0 && (
-                    <div className={(localShops.length > 0 || (cityFilter === "All" && detectedCity)) ? "border-t border-border pt-8" : ""}>
+                    <div className={(localShops.length > 0 || cityFilter === "All") ? "border-t border-border pt-8" : ""}>
                       <h2 className="mb-4 font-display text-2xl tracking-[-0.03em]">Other nearby city shops</h2>
                       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                         {otherShops.map((shop, index) => (
